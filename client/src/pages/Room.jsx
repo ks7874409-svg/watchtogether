@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import io from 'socket.io-client';
-import { MonitorUp, Users, MessageSquare, Maximize, ScreenShare } from 'lucide-react';
+import { MonitorUp, Users, MessageSquare, Maximize, ScreenShare, Copy, Check } from 'lucide-react';
 import './Room.css';
 
 const SOCKET_SERVER_URL = 'https://watchtogether-backend-qprd.onrender.com';
@@ -18,11 +18,20 @@ const Room = () => {
   const [chatMessages, setChatMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
   const [streamActive, setStreamActive] = useState(false);
+  const [copied, setCopied] = useState(false);
   
   const videoRef = useRef(null);
   const socketRef = useRef(null);
   const peersRef = useRef({}); 
   const streamRef = useRef(null);
+
+  const handleCopyInvite = () => {
+    const inviteUrl = `${window.location.origin}?room=${roomId}`;
+    navigator.clipboard.writeText(inviteUrl).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
 
   useEffect(() => {
     socketRef.current = io(SOCKET_SERVER_URL);
@@ -170,11 +179,8 @@ const Room = () => {
             }
 
             if (rawStream) {
-              // Extract the native audio track
               rawStream.getAudioTracks().forEach(t => stream.addTrack(t));
 
-              // WORKAROUND: Chrome often fails to capture video tracks from blob URLs directly.
-              // We draw the video to a hidden canvas at 30fps and capture the video track from the canvas.
               const canvas = document.createElement('canvas');
               canvas.width = videoRef.current.videoWidth || 1280;
               canvas.height = videoRef.current.videoHeight || 720;
@@ -279,6 +285,13 @@ const Room = () => {
       <div className="sidebar">
         <div className="sidebar-header">
           <h2>Room {roomId}</h2>
+          <button
+            onClick={handleCopyInvite}
+            className="btn"
+            style={{ marginTop: '8px', width: '100%', backgroundColor: copied ? '#23a559' : '#5865F2', fontSize: '13px' }}
+          >
+            {copied ? <><Check size={14} /> Copied!</> : <><Copy size={14} /> Copy Invite Link</>}
+          </button>
         </div>
         
         <div className="users-list">

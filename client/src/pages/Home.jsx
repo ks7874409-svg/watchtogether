@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Video, Users } from 'lucide-react';
 import './Home.css';
@@ -7,6 +7,13 @@ const Home = () => {
   const [roomId, setRoomId] = useState('');
   const [userName, setUserName] = useState('');
   const navigate = useNavigate();
+
+  // Auto-fill room ID if invite link is used
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const inviteRoom = params.get('room');
+    if (inviteRoom) setRoomId(inviteRoom);
+  }, []);
 
   const handleCreateRoom = () => {
     if (!userName.trim()) {
@@ -67,9 +74,18 @@ const Home = () => {
                 <input 
                   type="text" 
                   className="input-field" 
-                  placeholder="Enter Room ID" 
+                  placeholder="Enter Room ID or paste invite link" 
                   value={roomId}
-                  onChange={(e) => setRoomId(e.target.value)}
+                  onChange={(e) => {
+                    // Support pasting full invite URL or just room ID
+                    const val = e.target.value;
+                    try {
+                      const url = new URL(val);
+                      const room = url.searchParams.get('room');
+                      if (room) { setRoomId(room); return; }
+                    } catch {}
+                    setRoomId(val);
+                  }}
                 />
                 <button type="submit" className="btn">Join</button>
               </div>
